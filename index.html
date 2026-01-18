@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YouTube Clip Generator</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <h1>Free YouTube Clip Generator</h1>
+        <p>Paste a YouTube link, select options, and generate short clips from popular scenes!</p>
+        
+        <form id="clipForm">
+            <label for="url">YouTube URL:</label>
+            <input type="url" id="url" placeholder="https://www.youtube.com/watch?v=VIDEO_ID" required>
+            
+            <label for="quality">Video Quality:</label>
+            <select id="quality">
+                <option value="720p">720p</option>
+                <option value="1080p">HD 1080p</option>
+                <option value="4k">4K</option>
+            </select>
+            
+            <label for="length">Clip Length:</label>
+            <select id="length">
+                <option value="30">30 seconds</option>
+                <option value="60">1 minute</option>
+            </select>
+            
+            <button type="submit">Generate Clips</button>
+        </form>
+        
+        <div id="clipsContainer" class="clips-container">
+            <!-- Clips will be generated here -->
+        </div>
+    </div>
+    
+    <script src="script.js"></script>
+</body>
+</html>
+body {
+    font-family: Arial, sans-serif;
+    background-color: #f4f4f4;
+    margin: 0;
+    padding: 20px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+}
+
+.container {
+    background: white;
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    max-width: 800px;
+    width: 100%;
+}
+
+h1 {
+    text-align: center;
+    color: #333;
+}
+
+form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+label {
+    font-weight: bold;
+}
+
+input, select, button {
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+}
+
+button {
+    background-color: #007bff;
+    color: white;
+    cursor: pointer;
+    transition: background-color 0.3s;
+}
+
+button:hover {
+    background-color: #0056b3;
+}
+
+.clips-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 20px;
+}
+
+.clip {
+    background: #f9f9f9;
+    padding: 10px;
+    border-radius: 4px;
+    text-align: center;
+}
+
+iframe {
+    width: 100%;
+    height: 200px;
+    border: none;
+}
+document.getElementById('clipForm').addEventListener('submit', async function(event) {
+    event.preventDefault();
+    
+    const url = document.getElementById('url').value.trim();
+    const quality = document.getElementById('quality').value;
+    const length = parseInt(document.getElementById('length').value);
+    
+    console.log('Submitted URL:', url); // Debugging log
+    
+    // Improved regex to handle youtube.com and youtu.be
+    const videoIdMatch = url.match(/(?:https?:\/\/)?(?:www\.)?(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/);
+    if (!videoIdMatch) {
+        alert('Invalid YouTube URL. Please use a link like https://www.youtube.com/watch?v=VIDEO_ID or https://youtu.be/VIDEO_ID');
+        console.error('URL did not match regex');
+        return;
+    }
+    const videoId = videoIdMatch[1];
+    console.log('Extracted Video ID:', videoId);
+    
+    // Optional: Quick check if video exists using YouTube's oEmbed (no API key needed)
+    try {
+        const oEmbedResponse = await fetch(`https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${videoId}&format=json`);
+        if (!oEmbedResponse.ok) {
+            alert('Video not found or unavailable. Please check the URL.');
+            console.error('oEmbed check failed');
+            return;
+        }
+        console.log('Video exists');
+    } catch (error) {
+        alert('Error checking video. Try again.');
+        console.error('oEmbed fetch error:', error);
+        return;
+    }
+    
+    // Clear previous clips
+    const container = document.getElementById('clipsContainer');
+    container.innerHTML = '<p>Generating clips...</p>';
+    
+    // Simulate AI: Generate 3-4 random start times (in seconds) for "popular scenes"
+    const numClips = Math.floor(Math.random() * 2) + 3; // 3 or 4 clips
+    const timestamps = [];
+    for (let i = 0; i < numClips; i++) {
+        timestamps.push(Math.floor(Math.random() * 600)); // Random start between 0-10min
+    }
+    console.log('Generated timestamps:', timestamps);
+    
+    // Clear loading message
+    container.innerHTML = '';
+    
+    // Generate embed iframes for each clip
+    timestamps.forEach((start, index) => {
+        const clipDiv = document.createElement('div');
+        clipDiv.className = 'clip';
+        
+        // YouTube embed URL with start time (end is approximate)
+        const embedUrl = `https://www.youtube.com/embed/${videoId}?start=${start}&rel=0`;
+        
+        clipDiv.innerHTML = `
+            <h3>Clip ${index + 1} (${length}s, ${quality})</h3>
+            <iframe src="${embedUrl}" allowfullscreen></iframe>
+            <p>Simulated popular scene starting at ${Math.floor(start / 60)}:${(start % 60).toString().padStart(2, '0')}</p>
+        `;
+        
+        container.appendChild(clipDiv);
+    });
+    
+    alert('Clips generated! Note: Actual trimming and quality control require a backend.');
+});
